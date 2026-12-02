@@ -8,13 +8,15 @@ const ICONS: Record<string, string> = {
   deepseek: "/provider-icons/deepseek.svg",
   grok: "/provider-icons/grok.svg",
   "grok-bot": "/provider-icons/grok-bot.svg",
+  openbot: "/provider-icons/openbot.png",
   "antigravity-gemini": "/provider-icons/gemini.svg",
   "antigravity-gpt": "/provider-icons/antigravity.svg",
   "antigravity-argon": "/provider-icons/gemini.svg"
 };
 
-/** The brand a provider id belongs to: "antigravity-3" is Antigravity, "grok-bot" is Grok. */
+/** The brand a provider id belongs to: "antigravity-3" is Antigravity, "grok-bot" is Grok, "antigravity-openbot2" is OpenBot. */
 function brandOf(normalized: string) {
+  if (normalized.startsWith("antigravity-openbot") || normalized === "openbot") return "openbot";
   if (normalized.startsWith("antigravity")) return "antigravity";
   if (normalized.startsWith("grok")) return "grok";
   return normalized.replace(/[^a-z0-9-]/g, "");
@@ -46,13 +48,16 @@ export function ProviderIcon({
 }) {
   const normalized = providerId.toLowerCase();
   let source = ICONS[normalized];
+  // OpenBot slots carry the "antigravity-" prefix but show OpenBot's own mark.
+  if (!source && normalized.startsWith("antigravity-openbot")) source = ICONS.openbot;
   if (!source) {
     if (normalized.endsWith("-gemini")) source = ICONS["antigravity-gemini"];
     else if (normalized.endsWith("-gpt")) source = ICONS["antigravity-gpt"];
     else if (normalized.endsWith("-argon") || normalized.includes("argon")) source = ICONS["antigravity-argon"];
     else if (normalized.startsWith("antigravity")) source = ICONS["antigravity"];
   }
-  const brandClass = brand ? " provider-icon--brand provider-brand--" + normalized.replace(/[^a-z0-9-]/g, "") : "";
+  const brandKey = brandOf(normalized) === "openbot" ? "openbot" : normalized.replace(/[^a-z0-9-]/g, "");
+  const brandClass = brand ? " provider-icon--brand provider-brand--" + brandKey : "";
 
   if (!source) {
     return (

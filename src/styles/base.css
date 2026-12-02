@@ -91,6 +91,8 @@ code {
 .provider-brand--deepseek { color: var(--brand-deepseek); }
 .provider-brand--grok,
 .provider-brand--grok-bot { color: var(--brand-grok); }
+.provider-brand--openbot,
+.provider-brand--antigravity-openbot { color: var(--brand-openbot); }
 
 .status-dot {
   width: 8px;

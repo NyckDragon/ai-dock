@@ -7,6 +7,12 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **OpenBot com o próprio ícone:** o dock, as abas e as Configurações mostram os olhos do ícone do OpenBot, não mais o "A" do Antigravity.
+- **Motores e contas do OpenBot num lugar só:** o card do OpenBot lista cada motor (Antigravity, Claude, Codex, Grok, OpenCode e as outras IAs que o dock lê) com o que resta. O Antigravity abre com uma setinha: fechado, mostra a média das contas em Gemini e Claude + GPT; aberto, cada conta com a sua barra. O app lembra o que ficou aberto.
+- **Uma linha do OpenBot nas Configurações:** as contas do OpenBot viram uma linha só em Conexões; mover ou ocultar vale para todas.
+
 ## [0.8.0-beta.4] - 2026-11-26
 
 Quarta versão de teste da 0.8.0, com Windows, macOS (Apple Silicon) e Linux (AppImage) no mesmo pré-release. Visual novo no app inteiro ("vidro na borda"), resumo do OpenBot por bots, troca de conta sugerida e um gato com mais vida.
