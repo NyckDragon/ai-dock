@@ -72,6 +72,7 @@
   --brand-antigravity: #7aa2ff;
   --brand-deepseek: #4d6bfe;
   --brand-grok: #f4efe6;
+  --brand-openbot: #d4acf2;
 
   color-scheme: dark;
 }
@@ -122,6 +123,7 @@
     --brand-antigravity: #3b6fe6;
     --brand-deepseek: #3a56e8;
     --brand-grok: #2c2824;
+    --brand-openbot: #8b55c9;
     color-scheme: light;
   }
 }
@@ -171,5 +173,6 @@
   --brand-antigravity: #3b6fe6;
   --brand-deepseek: #3a56e8;
   --brand-grok: #2c2824;
+  --brand-openbot: #8b55c9;
   color-scheme: light;
 }

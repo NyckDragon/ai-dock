@@ -83,6 +83,7 @@
 .icon-button.is-active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
 .icon-button:disabled { opacity: .4; }
 .icon-button--small { width: 26px; height: 26px; border-radius: var(--radius-sm); }
+.provider-list__spacer { visibility: hidden; }
 
 .subheader {
   flex: 0 0 auto;

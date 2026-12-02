@@ -642,5 +642,9 @@ export const EN: Record<string, string> = {
   "todos parados": "all idle",
   "Conta parada {number}": "Stopped account {number}",
   "sem leitura agora": "no reading now",
-  "Motores": "Engines"
+  "Motores": "Engines",
+  "Motores e contas": "Engines and accounts",
+  "fora do OpenBot": "outside OpenBot",
+  "Mostrar só a média": "Show the average only",
+  "Mostrar cada conta": "Show each account"
 };

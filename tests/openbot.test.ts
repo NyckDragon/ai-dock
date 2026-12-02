@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { botName, mergeOpenBot, mergeOpenBotActivity, modelLabel, runtimeInfo } from "../src/lib/openbot.ts";
+import { averagePools, botName, mergeOpenBot, mergeOpenBotActivity, modelLabel, runtimeInfo } from "../src/lib/openbot.ts";
 import type { ProviderActivity, ProviderUsage } from "../src/types.ts";
 
 const account = (id: string, gemini: number, extra: Partial<ProviderUsage> = {}): ProviderUsage => ({
@@ -86,4 +86,25 @@ test("runtimes read as names, linked to the dock reading when there is one", () 
   assert.deepEqual(runtimeInfo("grok"), { name: "Grok", providerId: "grok" });
   assert.deepEqual(runtimeInfo("opencode"), { name: "OpenCode", providerId: null });
   assert.deepEqual(runtimeInfo("hermes"), { name: "Hermes", providerId: null });
+});
+
+test("closed engine row: each pool is the average of the accounts with a fresh reading", () => {
+  const pools = averagePools([
+    account("antigravity-openbot", 100),
+    account("antigravity-openbot3", 60),
+    account("antigravity-2", 20, { stale: true }),
+    account("antigravity-3", 0, { connected: false })
+  ]);
+  assert.deepEqual(
+    pools.map((pool) => [pool.label, pool.remaining, pool.accounts]),
+    [
+      ["Gemini", 80, 2],
+      ["Claude", 20, 2]
+    ]
+  );
+});
+
+test("with no fresh reading, the average uses the old ones instead of showing nothing", () => {
+  const pools = averagePools([account("antigravity-2", 40, { stale: true }), account("antigravity-3", 10, { stale: true })]);
+  assert.equal(pools[0].remaining, 25);
 });
