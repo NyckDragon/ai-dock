@@ -187,7 +187,8 @@ export default function App() {
   }, [expanded, dock.placedMode]);
 
   const visibleProviders = useMemo(
-    () => mergeOpenBot(arrangeProviders(displayProviders, settings), openBot),
+    // Arranged again after the merge: an OpenBot entry made only from the overview takes its saved place, or stays hidden.
+    () => arrangeProviders(mergeOpenBot(arrangeProviders(displayProviders, settings), openBot), settings),
     [displayProviders, settings.providerOrder, settings.hiddenProviders, openBot]
   );
   // The Antigravity account an agent works in is nearly out: point to the one with room.
@@ -966,6 +967,7 @@ export default function App() {
               update={update}
               providers={displayProviders}
               rawProviders={providers}
+              openBotPresent={Boolean(openBot?.accounts?.length || openBot?.bots?.length)}
               activities={activities}
               finished={finish.done}
               monitors={monitors}
