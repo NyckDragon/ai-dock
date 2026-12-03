@@ -471,7 +471,8 @@ function ConcentricRingsGauge({
                   stroke={isRingActive ? "#ffffff" : pool.color}
                   strokeWidth={strokeWidth}
                   strokeDasharray={c}
-                  strokeDashoffset={c * (1 - Math.max(pct, isSignalRing ? 12 : 0) / 100)}
+                  // As a style (not an attribute) so a new value glides instead of jumping.
+                  style={{ strokeDashoffset: c * (1 - Math.max(pct, isSignalRing ? 12 : 0) / 100), "--ring-c": c } as CSSProperties}
                   strokeLinecap="round"
                   transform="rotate(-90 19 19)"
                   className={

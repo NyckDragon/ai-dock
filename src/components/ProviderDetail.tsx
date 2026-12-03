@@ -1,5 +1,5 @@
 import { Clock3 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { formatTokens, formatUsd } from "../lib/costs";
 import { formatAge, formatPace, formatReset } from "../lib/format";
 import { historyKey, type UsageHistory } from "../lib/history";
@@ -267,7 +267,7 @@ function DailyBars({ series, metric, locale }: { series: { date: string; value: 
             className={"daily-chart__bar" + (hover === index ? " is-active" : "")}
             onMouseEnter={() => setHover(index)}
           >
-            <i style={{ height: Math.max(2, (day.value / max) * 100) + "%" }} />
+            <i style={{ height: Math.max(2, (day.value / max) * 100) + "%", "--i": index } as CSSProperties} />
           </span>
         ))}
       </div>

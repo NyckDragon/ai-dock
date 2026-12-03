@@ -1,0 +1,296 @@
+/* ---------- Motion: nothing in the dock changes state in one dry frame ----------
+   Same language as the OpenBot card: panels slide open on grid rows, items rise in
+   sequence by --i, bars fill from the left, colors fade. Short and with a purpose
+   (Padrão de Interface 7.2), and all of it off under prefers-reduced-motion.
+   Mount animations sit inside :where() so any animation a component already has
+   (breathing bars, signal glow) keeps winning; they use `backwards` fill so the
+   element is free again (hover transforms and all) once the entrance is over. */
+
+@property --ring-value {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --ring-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@keyframes motion-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-drop {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes motion-pop {
+  from { opacity: 0; transform: scale(.4); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-pop-in {
+  from { opacity: 0; transform: translateY(-4px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-bar-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes motion-bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes motion-ring-fill { from { --ring-value: 0deg; } }
+@keyframes motion-dash-fill { from { stroke-dashoffset: var(--ring-c, 0); } }
+@keyframes motion-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes motion-copied {
+  0% { transform: scale(.8); }
+  60% { transform: scale(1.12); }
+  100% { transform: none; }
+}
+
+/* ---------- Usage card: the body slides shut and open ---------- */
+.usage-card {
+  transition:
+    background var(--dur-fast) ease,
+    border-color 400ms ease,
+    box-shadow 400ms ease,
+    padding-bottom 280ms var(--ease-out);
+}
+.usage-card__body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 280ms var(--ease-out);
+}
+.usage-card.is-collapsed > .usage-card__body { grid-template-rows: 0fr; }
+.usage-card__body-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 240ms ease, visibility 0s linear 0s;
+}
+/* Fades a little before the height closes; hidden after, so nothing clipped is measured or reached. */
+.usage-card.is-collapsed .usage-card__body-inner {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 160ms ease, visibility 0s linear 280ms;
+}
+
+/* ---------- Items rise in sequence ---------- */
+:where(
+  .usage-stack, .usage-columns__col, .provider-tabs, .accounts__grid, .metric-grid,
+  .prompt-list, .cost-table tbody, .costs, .nav-accounts__list, .provider-list,
+  .option-list, .account-names, .detect-list, .usage-card__windows, #settings-tabpanel
+) > :nth-child(2) { --i: 1; }
+:where(
+  .usage-stack, .usage-columns__col, .provider-tabs, .accounts__grid, .metric-grid,
+  .prompt-list, .cost-table tbody, .costs, .nav-accounts__list, .provider-list,
+  .option-list, .account-names, .detect-list, .usage-card__windows, #settings-tabpanel
+) > :nth-child(3) { --i: 2; }
+:where(
+  .usage-stack, .usage-columns__col, .provider-tabs, .accounts__grid, .metric-grid,
+  .prompt-list, .cost-table tbody, .costs, .nav-accounts__list, .provider-list,
+  .option-list, .account-names, .detect-list, .usage-card__windows, #settings-tabpanel
+) > :nth-child(4) { --i: 3; }
+:where(
+  .usage-stack, .usage-columns__col, .provider-tabs, .accounts__grid, .metric-grid,
+  .prompt-list, .cost-table tbody, .costs, .nav-accounts__list, .provider-list,
+  .option-list, .account-names, .detect-list, .usage-card__windows, #settings-tabpanel
+) > :nth-child(5) { --i: 4; }
+:where(
+  .usage-stack, .usage-columns__col, .provider-tabs, .accounts__grid, .metric-grid,
+  .prompt-list, .cost-table tbody, .costs, .nav-accounts__list, .provider-list,
+  .option-list, .account-names, .detect-list, .usage-card__windows, #settings-tabpanel
+) > :nth-child(6) { --i: 5; }
+:where(
+  .usage-stack, .usage-columns__col, .provider-tabs, .accounts__grid, .metric-grid,
+  .prompt-list, .cost-table tbody, .costs, .nav-accounts__list, .provider-list,
+  .option-list, .account-names, .detect-list, .usage-card__windows, #settings-tabpanel
+) > :nth-child(7) { --i: 6; }
+:where(
+  .usage-stack, .usage-columns__col, .provider-tabs, .accounts__grid, .metric-grid,
+  .prompt-list, .cost-table tbody, .costs, .nav-accounts__list, .provider-list,
+  .option-list, .account-names, .detect-list, .usage-card__windows, #settings-tabpanel
+) > :nth-child(n + 8) { --i: 7; }
+
+:where(
+  .usage-stack > :not(.usage-columns), .usage-columns__col > *, .provider-tab, .accounts__item, .metric-tile,
+  .prompt-row, .cost-table tbody > tr, .costs > *, .nav-account, .provider-list__item,
+  .option-list > *, .account-name-row, .detect-list > li, #settings-tabpanel > .settings-group
+) {
+  animation: motion-rise 300ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+/* ---------- Bars fill from the left and change color softly ---------- */
+.quota-track i,
+.provider-tab__bar i,
+.accounts__track > i,
+.cost-table__bar i {
+  transform-origin: left center;
+  transition: width 400ms var(--ease-out), background-color 300ms ease, opacity 300ms ease;
+}
+:where(.quota-track i, .provider-tab__bar i, .accounts__track > i, .cost-table__bar i, .gauge-bars__fill) {
+  transform-origin: left center;
+  animation: motion-bar-fill 620ms var(--ease-out) backwards;
+  animation-delay: calc(120ms + var(--i, 0) * 40ms);
+}
+/* Folded away, the bars drop their fill so they pour in again when the card opens. */
+.usage-card.is-collapsed .quota-track i { animation: none; }
+/* The time mark slides with the clock instead of jumping. */
+.quota-track__tick { transition: left 400ms var(--ease-out); }
+
+/* Charts: bars grow from the floor one after the other, and follow a new range. */
+.daily-chart__bar i,
+.cost-chart__slot i {
+  transform-origin: center bottom;
+  transition: height 360ms var(--ease-out), background-color var(--dur-fast) ease;
+}
+:where(.daily-chart__bar i, .cost-chart__slot i) {
+  animation: motion-bar-grow 480ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 40) * 12ms);
+}
+.cost-chart__tip { animation: motion-fade var(--dur-fast) ease-out; }
+.daily-chart__body,
+.heatmap__grid { animation: motion-fade 360ms ease-out backwards; }
+.heatmap__cell { transition: background-color var(--dur-med) ease, box-shadow var(--dur-fast) ease; }
+
+/* Trend line draws itself in. */
+:where(.sparkline path) {
+  stroke-dasharray: 1;
+  animation: motion-draw 700ms var(--ease-out) 120ms backwards;
+}
+
+/* ---------- Dock rings ---------- */
+.gauge {
+  transition: --ring-value 500ms var(--ease-out), --ring-color 300ms ease, opacity 300ms ease;
+}
+:where(.gauge:not(.gauge--concentric)) { animation: motion-ring-fill 700ms var(--ease-out) backwards; }
+.gauge__tick { transition: transform 500ms var(--ease-out); }
+.gauge__concentric-svg circle[style] {
+  transition: stroke-dashoffset 500ms var(--ease-out), stroke 300ms ease;
+}
+:where(.gauge__concentric-svg circle[style]) { animation: motion-dash-fill 700ms var(--ease-out) backwards; }
+
+/* ---------- Colors that carry state fade instead of switching ---------- */
+.usage-card__headline strong,
+.usage-card__status,
+.metric-tile__value,
+.metric-tile__value strong,
+.pace,
+.state-badge,
+.provider-list__copy small span,
+.accounts__pool b { transition: color 300ms ease, background-color 300ms ease; }
+.status-dot,
+.nav-account__dot,
+.health-chip i,
+.alert-dot,
+.state-badge i {
+  transition: background-color 300ms ease, box-shadow 300ms ease, opacity 300ms ease;
+}
+.accounts__item {
+  transition: background var(--dur-fast) ease, border-color 300ms ease, opacity 300ms ease;
+}
+.provider-list__item { transition: opacity 300ms ease, background var(--dur-fast) ease; }
+.provider-tab {
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, opacity 300ms ease;
+}
+.provider-tab__bar { transition: opacity 300ms ease; }
+.settings .tabs .settings-tab,
+.settings .tabs .settings-tab svg,
+.panel-nav__item svg,
+.option,
+.chip,
+.mascot-choice button,
+.prompt-row,
+.question-color__swatch,
+.signal-legend__dot {
+  transition:
+    background var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    opacity var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+.onboarding__progress i { transition: background 300ms var(--ease-out); }
+
+/* ---------- Badges, notices and hints arrive instead of popping ---------- */
+.notice,
+.status-banner,
+.switch-hint,
+.no-results,
+.empty-state,
+.accounts__note--wrong,
+.provider-alias-edit { animation: motion-drop 240ms var(--ease-out) backwards; }
+.provider-tab__dot { animation: motion-pop 260ms var(--ease-out) backwards; }
+.alert-custom { animation: motion-drop 240ms var(--ease-out) backwards; }
+.copy-icon { transition: color var(--dur-fast) ease, background var(--dur-fast) ease; }
+.copy-icon.is-copied { animation: motion-copied 320ms var(--ease-out); }
+.question-popover {
+  transform-origin: top left;
+  animation: motion-pop-in var(--dur-med) var(--ease-out);
+}
+.dialog-backdrop { animation: motion-fade var(--dur-med) ease-out; }
+.dialog { animation: motion-pop-in 240ms var(--ease-out) 40ms backwards; }
+.onboarding { animation: motion-fade 240ms ease-out; }
+/* Each step's content is new, so it rises in; the title is keyed by step. */
+.onboarding > :not(.onboarding__progress, .onboarding__actions) {
+  animation: motion-rise 300ms var(--ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .usage-card,
+  .usage-card__body,
+  .usage-card__body-inner,
+  .usage-card.is-collapsed .usage-card__body-inner,
+  .quota-track i,
+  .quota-track__tick,
+  .provider-tab__bar i,
+  .accounts__track > i,
+  .cost-table__bar i,
+  .daily-chart__bar i,
+  .cost-chart__slot i,
+  .gauge,
+  .gauge__tick,
+  .gauge__concentric-svg circle[style] { transition: none; }
+  .usage-stack > *,
+  .usage-columns__col > *,
+  .provider-tab,
+  .accounts__item,
+  .metric-tile,
+  .prompt-row,
+  .cost-table tbody > tr,
+  .costs > *,
+  .nav-account,
+  .provider-list__item,
+  .option-list > *,
+  .account-name-row,
+  .detect-list > li,
+  #settings-tabpanel > .settings-group,
+  .quota-track i,
+  .provider-tab__bar i,
+  .accounts__track > i,
+  .cost-table__bar i,
+  .gauge-bars__fill:not(.gauge-bars__fill--active, .gauge-bars__fill--signal),
+  .daily-chart__bar i,
+  .cost-chart__slot i,
+  .cost-chart__tip,
+  .daily-chart__body,
+  .heatmap__grid,
+  .sparkline path,
+  .gauge:not(.gauge--concentric),
+  .gauge__concentric-svg circle[style]:not(.gauge__concentric-ring--active, .gauge__concentric-ring--signal),
+  .notice,
+  .status-banner,
+  .switch-hint,
+  .no-results,
+  .empty-state,
+  .accounts__note--wrong,
+  .provider-alias-edit,
+  .provider-tab__dot,
+  .alert-custom,
+  .copy-icon.is-copied,
+  .question-popover,
+  .dialog-backdrop,
+  .dialog,
+  .onboarding,
+  .onboarding > * { animation: none; }
+  .sparkline path { stroke-dasharray: none; }
+}

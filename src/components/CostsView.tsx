@@ -1,5 +1,5 @@
 import { RefreshCw } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { formatTokens, formatUsd, summarizeCosts, type CostDay, type CostGroup } from "../lib/costs";
 import { intlLocale, t, tr } from "../lib/i18n";
 import type { DailyStore } from "../lib/heatmap";
@@ -47,7 +47,7 @@ function DayColumns({ days, locale, tool }: { days: CostDay[]; locale: string; t
             onBlur={() => setActive(null)}
             aria-label={dateLabel(day.date) + ": " + money(day.cost, day.partial, locale)}
           >
-            <i style={{ height: day.cost > 0 ? Math.max(2, (day.cost / max) * 100) + "%" : 0 }} />
+            <i style={{ height: day.cost > 0 ? Math.max(2, (day.cost / max) * 100) + "%" : 0, "--i": index } as CSSProperties} />
           </button>
         ))}
         {focus ? (

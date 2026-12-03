@@ -38,7 +38,7 @@ export function Onboarding({
       <span className="eyebrow">
         {t("Passo {step} de {total}", { step: step + 1, total: STEPS.length })}
       </span>
-      <h2 id="onboarding-title">{stepTitle(step)}</h2>
+      <h2 id="onboarding-title" key={step}>{stepTitle(step)}</h2>
 
       {step === 0 ? (
         <>
