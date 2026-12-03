@@ -1,4 +1,4 @@
-import { Bot, ChevronRight } from "lucide-react";
+import { Bot, ChevronDown } from "lucide-react";
 import { useState, type CSSProperties, type ReactElement } from "react";
 import { wrongAccount } from "../lib/accounts";
 import { antigravityAccounts, sessionPools } from "../lib/accountsOverview";
@@ -17,7 +17,8 @@ import { readJson, writeJson } from "../lib/storage";
 import type { HeadlineWindow, PercentDisplay, ProviderUsage } from "../types";
 import { ProviderChip } from "./ProviderIcon";
 
-type Row = { key: string; ids: (string | null)[]; member?: ProviderUsage };
+/** One account: OpenBot's folders for it, its reading, and the same account read through the Antigravity app. */
+type Row = { key: string; ids: (string | null)[]; member?: ProviderUsage; twins?: ProviderUsage[] };
 
 /**
  * One row per account: OpenBot's folders in order, the ones that turned out to
@@ -64,6 +65,14 @@ function EngineChip({ engine, providerId, size = 12 }: { engine: string; provide
   );
 }
 
+/** "Sessão · 5h" → "5h", "Semanal" → "Semana": short enough for the closed row. */
+function shortWindow(label: string) {
+  if (/5\s*h/i.test(label)) return "5h";
+  if (/^seman/i.test(label)) return t("Semana");
+  if (/^mens/i.test(label)) return t("Mês");
+  return label;
+}
+
 /** A labeled bar for one pool or window of one account. */
 function Meter({ label, value, color }: { label: string; value: number; color?: string }) {
   return (
@@ -80,7 +89,7 @@ function Meter({ label, value, color }: { label: string; value: number; color?: 
 }
 
 /** One figure in a closed engine row: the pool name, when there is more than one, and its number. */
-type Figure = { label: string | null; value: number; providerId: string };
+type Figure = { label: string | null; value: number; providerId: string; color: string };
 
 type Engine = {
   key: string;
@@ -109,6 +118,7 @@ export function OpenBotSummary({
   bots = [],
   display,
   headline,
+  bars = true,
   full = false
 }: {
   provider: ProviderUsage;
@@ -119,6 +129,8 @@ export function OpenBotSummary({
   bots?: OpenBotBot[];
   display: PercentDisplay;
   headline: HeadlineWindow;
+  /** One bar per limit on each engine row (5h above, week below); off shows numbers only. */
+  bars?: boolean;
   /** The provider page lists every bot; the hover card only the busy ones. */
   full?: boolean;
 }) {
@@ -135,20 +147,32 @@ export function OpenBotSummary({
   const word = (id: string) => displayWord(display, id);
   const headerKind = displayKind(display, "antigravity");
 
-  // Antigravity: OpenBot's own accounts first, then the ones only the Antigravity app uses.
+  // Antigravity: OpenBot's own accounts first, then the Antigravity app's. The same
+  // Google account read through both (same email) is one row, not two.
   const rows = accountRows(members, accounts);
-  const others = antigravityAccounts(providers).filter((item) => !rows.some((row) => row.member?.id === item.id));
+  const emailOf = (item: ProviderUsage) => (item.email || item.expectedEmail || "").trim().toLowerCase();
+  const others: ProviderUsage[] = [];
+  for (const item of antigravityAccounts(providers)) {
+    if (rows.some((row) => row.member?.id === item.id)) continue;
+    const email = emailOf(item);
+    const same = email ? rows.find((row) => row.member && emailOf(row.member) === email) : undefined;
+    if (same) same.twins = [...(same.twins ?? []), item];
+    else others.push(item);
+  }
   const botsOf = (row: Row) =>
     bots.filter((bot) => (bot.accountId != null && row.ids.includes(bot.accountId)) || (row.member && bot.account === row.member.id));
   const pct = (value: number, id: string) => shownPercent(value, display, id);
   const poolName = (label: string) => (label === "Claude" ? "Claude + GPT" : label);
+  const fresh = (item: ProviderUsage) => item.connected && !item.stale && !wrongAccount(item);
+  /** Of the readings of one account, the fresh one, then the newest. */
+  const readingOf = (row: Row) =>
+    [row.member!, ...(row.twins ?? [])].sort((a, b) => Number(fresh(b)) - Number(fresh(a)) || (b.updatedAt ?? 0) - (a.updatedAt ?? 0))[0];
   let stopped = 0;
 
-  const accountRow = (row: Row, outside = false) => {
+  const accountRow = (row: Row) => {
     const used = botsOf(row).length;
     const usedText = used ? (used === 1 ? t("1 bot") : t("{count} bots", { count: String(used) })) : null;
-    const member = row.member;
-    if (!member) {
+    if (!row.member) {
       stopped += 1;
       return (
         <div key={row.key} className="openbot-account is-off">
@@ -159,23 +183,25 @@ export function OpenBotSummary({
         </div>
       );
     }
+    const member = readingOf(row);
+    // The Antigravity app's name (an alias like "Nyco") says more than "OpenBot 3".
+    const named = row.twins?.[0] ?? row.member;
     const pools = sessionPools(member);
     const wrong = wrongAccount(member);
+    const shared = Boolean(row.twins?.length) || (!isOpenBotSlot(row.member.id) && members.includes(row.member));
     const note = wrong
       ? t("conta errada")
-      : outside
-        ? t("fora do OpenBot")
-        : !isOpenBotSlot(member.id)
-          ? t("também no Antigravity")
-          : !member.connected
-            ? t("fechado")
-            : member.stale
-              ? t("leitura antiga")
-              : null;
+      : !member.connected
+        ? t("fechado")
+        : member.stale
+          ? t("leitura antiga")
+          : shared
+            ? t("também no Antigravity")
+            : null;
     return (
-      <div key={row.key} className={"openbot-account" + (member.connected && !member.stale ? "" : " is-off")}>
+      <div key={row.key} className={"openbot-account" + (member.connected && !member.stale ? "" : " is-off")} title={emailOf(member) || undefined}>
         <span className="openbot-account__name">
-          <strong>{member.name.replace(/^Antigravity\s*·\s*/i, "")}</strong>
+          <strong>{named.name.replace(/^Antigravity\s*·\s*/i, "")}</strong>
           {note || usedText ? <small className={wrong ? "is-wrong" : ""}>{[usedText, note].filter(Boolean).join(" · ")}</small> : null}
         </span>
         {pools.length ? (
@@ -187,9 +213,9 @@ export function OpenBotSummary({
     );
   };
 
-  const antigravityMembers = [...rows.flatMap((row) => (row.member ? [row.member] : [])), ...others];
+  const antigravityMembers = [...rows.flatMap((row) => (row.member ? [readingOf(row)] : [])), ...others];
   const averages = averagePools(antigravityMembers);
-  const antigravityRows = [...rows.map((row) => accountRow(row)), ...others.map((item) => accountRow({ key: item.id, ids: [], member: item }, true))];
+  const antigravityRows = [...rows.map((row) => accountRow(row)), ...others.map((item) => accountRow({ key: item.id, ids: [], member: item }))];
   const engines: Engine[] = [
     {
       key: "antigravity",
@@ -197,7 +223,7 @@ export function OpenBotSummary({
       providerId: "antigravity",
       bots: bots.filter((bot) => bot.provider === "antigravity").length,
       busy: running.some((bot) => bot.provider === "antigravity"),
-      figures: averages.map((item) => ({ label: item.label === "Claude" ? "Claude+GPT" : item.label, value: pct(item.remaining, "antigravity"), providerId: "antigravity" })),
+      figures: averages.map((item) => ({ label: item.label === "Claude" ? "Claude+GPT" : item.label, value: pct(item.remaining, "antigravity"), providerId: "antigravity", color: item.color })),
       rows: antigravityRows,
       note: averages.length ? null : t("sem leitura agora")
     }
@@ -214,8 +240,9 @@ export function OpenBotSummary({
   for (const key of engineKeys) {
     const providerId = readingFor(key) ?? (providers.some((item) => item.id === key) ? key : null);
     const reading = providerId ? providers.find((item) => item.id === providerId) : undefined;
-    const window = reading ? featuredWindow(reading, headline) : null;
-    const value = window && !window.amount ? pct(window.remainingPercent, reading!.id) : null;
+    // Every limit it reports (5h session, week, month), not only the headline one.
+    const windows = reading ? reading.windows.filter((window) => !window.amount) : [];
+    const balance = reading?.windows.find((window) => window.amount)?.amount ?? null;
     const name = reading && !runtimeInfo(key).providerId && key === reading.id ? reading.name : runtimeInfo(key).name;
     engines.push({
       key,
@@ -223,15 +250,16 @@ export function OpenBotSummary({
       providerId,
       bots: bots.filter((bot) => bot.provider === key).length,
       busy: running.some((bot) => bot.provider === key),
-      figures: value != null ? [{ label: null, value, providerId: reading!.id }] : [],
+      figures: windows.map((window) => ({ label: shortWindow(window.label), value: pct(window.remainingPercent, reading!.id), providerId: reading!.id, color: `var(--brand-${key}, var(--accent))` })),
+      // Its limits already show on the row: nothing more to open.
       rows: [],
-      note: window?.amount
-        ? window.amount
+      note: balance
+        ? balance
         : !reading
           ? t("sem leitura agora")
           : reading.stale
             ? t("leitura antiga")
-            : !reading.connected && value == null
+            : !reading.connected && !windows.length
               ? t("fechado")
               : null
     });
@@ -278,36 +306,58 @@ export function OpenBotSummary({
       </div>
       <div className="openbot-engines">
         {engines.map((engine) => {
+          // Only an engine with several accounts opens: the others already show everything.
           const expandable = engine.rows.length > 1;
           const isOpen = expandable && open.includes(engine.key);
           const panelId = "openbot-engine-" + engine.key;
+          const action = isOpen ? t("Mostrar só a média") : t("Mostrar cada conta");
           const detail = [
             expandable ? t("{count} contas", { count: String(engine.rows.length) }) : null,
             engine.bots ? (engine.bots === 1 ? t("1 bot") : t("{count} bots", { count: String(engine.bots) })) : null,
-            engine.note
+            engine.figures.length ? engine.note : null,
+            // Claude counts what was used while the column counts what is left: say so beside its name.
+            engine.figures[0] && displayKind(display, engine.figures[0].providerId) !== headerKind ? "% " + word(engine.figures[0].providerId) : null
           ]
             .filter(Boolean)
             .join(" · ");
-          const figureList = engine.figures.map((figure) => (
-            <span key={figure.label ?? "value"} className="openbot-engine__figure">
-              {figure.label ? <small>{figure.label}</small> : null}
-              <b>{figure.value}%</b>
-              {/* Claude counts what was used while the column counts what is left: say so on that number. */}
-              {displayKind(display, figure.providerId) !== headerKind ? <small>{word(figure.providerId)}</small> : null}
+          const limits = !engine.figures.length ? (
+            <span className="openbot-engine__empty">{engine.note ?? t("sem leitura agora")}</span>
+          ) : bars ? (
+            <span className="openbot-engine__bars">
+              {engine.figures.map((figure) => (
+                <span key={figure.label ?? "value"} className="openbot-engine__bar" title={figure.label === "Claude+GPT" ? "Claude + GPT" : undefined}>
+                  <small>{figure.label}</small>
+                  <i className="accounts__track">
+                    <i style={{ width: figure.value + "%", background: figure.color }} />
+                  </i>
+                  <b>{figure.value}%</b>
+                </span>
+              ))}
             </span>
-          ));
+          ) : (
+            <span className="openbot-engine__figures">
+              {engine.figures.map((figure) => (
+                <span key={figure.label ?? "value"} className="openbot-engine__figure">
+                  <small>{figure.label}</small>
+                  <b>{figure.value}%</b>
+                </span>
+              ))}
+            </span>
+          );
           const head = (
             <>
-              {expandable ? <ChevronRight size={14} className="openbot-engine__arrow" aria-hidden="true" /> : <span className="openbot-engine__arrow" aria-hidden="true" />}
-              <EngineChip engine={engine.key} providerId={engine.providerId} />
-              <span className="openbot-engine__copy">
-                <strong>{engine.name}</strong>
-                {detail ? <small>{detail}</small> : null}
-                {engine.figures.length > 1 ? <span className="openbot-engine__figures openbot-engine__figures--row">{figureList}</span> : null}
+              <span className="openbot-engine__icon">
+                <EngineChip engine={engine.key} providerId={engine.providerId} />
+                {engine.busy ? <i className="openbot-engine__busy" aria-label={t("trabalhando")} /> : null}
               </span>
-              {engine.busy ? <i className="openbot-runtime__busy openbot-engine__busy" aria-label={t("trabalhando")} /> : null}
-              {/* Two pools (Antigravity) go on their own line, so the name never gets cut. */}
-              {engine.figures.length === 1 ? <span className="openbot-engine__figures">{figureList}</span> : null}
+              <span className="openbot-engine__copy">
+                <strong>
+                  <span>{engine.name}</span>
+                  {expandable ? <ChevronDown size={13} className="openbot-engine__arrow" aria-hidden="true" /> : null}
+                </strong>
+                {detail ? <small>{detail}</small> : null}
+              </span>
+              {limits}
             </>
           );
           return (
@@ -318,10 +368,10 @@ export function OpenBotSummary({
                   className="openbot-engine__head"
                   aria-expanded={isOpen}
                   aria-controls={panelId}
-                  title={isOpen ? t("Mostrar só a média") : t("Mostrar cada conta")}
-                  aria-label={engine.name + ": " + (isOpen ? t("Mostrar só a média") : t("Mostrar cada conta"))}
+                  title={action}
+                  aria-label={engine.name + ": " + action}
                   onClick={(event) => {
-                    // The hover card opens the panel on a click; the arrow only opens this engine.
+                    // The hover card opens the panel on a click; this only opens the engine.
                     event.stopPropagation();
                     toggle(engine.key);
                   }}
@@ -331,9 +381,16 @@ export function OpenBotSummary({
               ) : (
                 <div className="openbot-engine__head">{head}</div>
               )}
-              {isOpen ? (
-                <div id={panelId} className="openbot-summary__accounts openbot-engine__accounts">
-                  {engine.rows}
+              {expandable ? (
+                // Stays mounted so it can slide open and shut; closed, it is out of reach.
+                <div id={panelId} className="openbot-engine__panel" inert={!isOpen}>
+                  <div className="openbot-engine__panel-inner">
+                    {engine.rows.map((row, index) => (
+                      <div key={row.key ?? index} className="openbot-engine__item" style={{ "--i": index } as CSSProperties}>
+                        {row}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               ) : null}
             </div>

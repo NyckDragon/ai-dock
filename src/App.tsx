@@ -215,6 +215,7 @@ export default function App() {
         bots={openBot?.bots}
         display={settings.display}
         headline={settings.headline}
+        bars={settings.openBotBars}
         full={full}
       />
     ) : undefined;

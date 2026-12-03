@@ -753,6 +753,12 @@ function AppearanceTab({ settings, update, providers, activities, finished, toda
           onChange={(pillTodayCost) => update({ pillTodayCost })}
         />
         <Switch
+          label={t("Barras no cartão do OpenBot")}
+          description={t("Cada motor mostra uma barra por limite, a de 5h em cima e a da semana embaixo. Desligado, mostra só os números.")}
+          checked={settings.openBotBars}
+          onChange={(openBotBars) => update({ openBotBars })}
+        />
+        <Switch
           label={t("Vidro · beta")}
           description={t("Fundo translúcido na pill, no cartão do hover e no painel aberto.")}
           checked={settings.glassEnabled}

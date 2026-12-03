@@ -10,7 +10,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - **OpenBot com o próprio ícone:** o dock, as abas e as Configurações mostram os olhos do ícone do OpenBot, não mais o "A" do Antigravity.
-- **Motores e contas do OpenBot num lugar só:** o card do OpenBot lista cada motor (Antigravity, Claude, Codex, Grok, OpenCode e as outras IAs que o dock lê) com o que resta. O Antigravity abre com uma setinha: fechado, mostra a média das contas em Gemini e Claude + GPT; aberto, cada conta com a sua barra. O app lembra o que ficou aberto.
+- **Motores e contas do OpenBot num lugar só:** o card do OpenBot lista cada motor (Antigravity, Claude, Codex, Grok, OpenCode e as outras IAs que o dock lê) com o que resta. O Antigravity abre com uma setinha: fechado, mostra a média das contas em Gemini e Claude + GPT; aberto, cada conta com a sua barra. O app lembra o que ficou aberto. A mesma conta lida pela janela do Antigravity e pelo OpenBot (mesmo email) aparece uma vez só.
+- **Todos os limites de cada motor:** Claude, Codex, Grok e os outros mostram a janela de 5h e a da semana (ou do mês), não só uma. A setinha abre as barras de cada limite.
+- **Abrir e fechar animados:** o grupo desliza, as linhas entram uma depois da outra e as barras enchem da esquerda. Tudo desliga com "menos movimento".
+- **Card flutuante mais largo e sem barra de rolagem:** passou de 260 para 320 px e rola com a roda do mouse, sem a barra do sistema.
 - **Uma linha do OpenBot nas Configurações:** as contas do OpenBot viram uma linha só em Conexões; mover ou ocultar vale para todas.
 
 ## [0.8.0-beta.4] - 2026-11-26

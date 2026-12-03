@@ -57,6 +57,7 @@ export const DEFAULT_SETTINGS: Settings = {
   historyRange: "24h",
   usageColumns: 2,
   pillTodayCost: true,
+  openBotBars: true,
   collapsedCards: [],
   antigravityGroupMode: "bars",
   activityIndicator: "sweep",
@@ -148,6 +149,7 @@ function normalize(value: Partial<Settings>): Settings {
     historyRange: ["24h", "7d", "30d"].includes(merged.historyRange) ? merged.historyRange : "24h",
     usageColumns: merged.usageColumns === 1 ? 1 : 2,
     pillTodayCost: merged.pillTodayCost !== false,
+    openBotBars: merged.openBotBars !== false,
     collapsedCards: Array.isArray(merged.collapsedCards)
       ? merged.collapsedCards.filter((id: unknown): id is string => typeof id === "string")
       : [],

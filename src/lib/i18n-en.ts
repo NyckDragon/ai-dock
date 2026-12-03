@@ -644,7 +644,12 @@ export const EN: Record<string, string> = {
   "sem leitura agora": "no reading now",
   "Motores": "Engines",
   "Motores e contas": "Engines and accounts",
-  "fora do OpenBot": "outside OpenBot",
   "Mostrar só a média": "Show the average only",
-  "Mostrar cada conta": "Show each account"
+  "Mostrar cada conta": "Show each account",
+  "Mostrar as barras": "Show the bars",
+  "Esconder as barras": "Hide the bars",
+  "Semana": "Week",
+  "Mês": "Month",
+  "Barras no cartão do OpenBot": "Bars on the OpenBot card",
+  "Cada motor mostra uma barra por limite, a de 5h em cima e a da semana embaixo. Desligado, mostra só os números.": "Each engine shows one bar per limit, the 5h one above and the weekly one below. Off shows numbers only."
 };
