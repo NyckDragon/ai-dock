@@ -80,8 +80,27 @@ function bestWindows(accounts: ProviderUsage[]): UsageWindow[] {
  */
 export function mergeOpenBot(providers: ProviderUsage[], overview: OpenBotOverview | null): ProviderUsage[] {
   const own = providers.filter((provider) => isOpenBotSlot(provider.id));
-  if (!own.length) return providers;
   const shared = providers.filter((provider) => !isOpenBotSlot(provider.id) && overview?.slots.includes(provider.id));
+  if (!own.length) {
+    // Every account OpenBot uses is also an Antigravity window, or none runs now
+    // (OpenBot stops idle servers): it still gets its one entry, at the end.
+    const installed = Boolean(overview?.accounts?.length || overview?.bots?.length);
+    if (!installed) return providers;
+    const live = shared.some((account) => account.connected);
+    const entry: ProviderUsage = {
+      id: OPENBOT_ID,
+      name: "OpenBot",
+      connected: live,
+      plan: shared[0]?.plan ?? null,
+      email: null,
+      stale: shared.length > 0 && shared.every((account) => account.stale) ? true : undefined,
+      updatedAt: Math.max(0, ...shared.map((account) => account.updatedAt ?? 0)) || null,
+      error: live ? null : "Nenhuma conta do OpenBot rodando agora",
+      windows: bestWindows(shared),
+      members: shared
+    };
+    return [...providers, entry];
+  }
   const first = own[0];
   const merged: ProviderUsage = {
     ...first,

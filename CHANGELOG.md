@@ -14,6 +14,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - **Todos os limites de cada motor:** Claude, Codex, Grok e os outros mostram a janela de 5h e a da semana (ou do mês), não só uma. A setinha abre as barras de cada limite.
 - **Abrir e fechar animados:** o grupo desliza, as linhas entram uma depois da outra e as barras enchem da esquerda. Tudo desliga com "menos movimento".
 - **Card flutuante mais largo e sem barra de rolagem:** passou de 260 para 320 px e rola com a roda do mouse, sem a barra do sistema.
+- **Conta do Antigravity mostra o que dá para usar de verdade:** cada modelo mostra o menor entre a cota de 5h e a da semana, com "· semana" quando é a semana que está segurando. Antes só a de 5h aparecia, e como ela enche de novo em poucas horas, uma conta com a semana gasta parecia livre. Uma cota que chega com horário de reset e sem fração agora conta como esgotada.
+- **Nenhuma conta do OpenBot some:** uma conta nova do OpenBot que caía no mesmo lugar de outra era descartada; agora ganha o próximo lugar livre. As contas fechadas do Antigravity são reconhecidas pelo `.conta_vinculada`, e o OpenBot continua no dock e em Conexões mesmo quando nenhuma conta dele está rodando.
 - **Contas do Antigravity numa pasta só:** o dock também acha as contas em `D:\Antigravity\Conta2`, `D:\Antigravity\Conta3`... além dos caminhos antigos (`D:\Antigravity-Conta2`).
 - **Uma linha do OpenBot nas Configurações:** as contas do OpenBot viram uma linha só em Conexões; mover ou ocultar vale para todas.
 

@@ -108,3 +108,16 @@ test("with no fresh reading, the average uses the old ones instead of showing no
   const pools = averagePools([account("antigravity-2", 40, { stale: true }), account("antigravity-3", 10, { stale: true })]);
   assert.equal(pools[0].remaining, 25);
 });
+
+test("OpenBot keeps its entry when its accounts are all Antigravity windows or stopped", () => {
+  const providers = [account("claude", 50), account("antigravity", 40), account("antigravity-3", 70)];
+  const overview = { slots: ["antigravity", "antigravity-3"], runtimes: [], accounts: [{ id: null, slot: "antigravity" }, { id: "a222", slot: null }] };
+  const merged = mergeOpenBot(providers, overview);
+  const entry = merged.at(-1)!;
+  assert.equal(merged.length, 4);
+  assert.equal(entry.id, "antigravity-openbot");
+  assert.equal(entry.name, "OpenBot");
+  assert.deepEqual(entry.members?.map((member) => member.id), ["antigravity", "antigravity-3"]);
+  // The Antigravity windows keep their own entries too.
+  assert.ok(merged.some((provider) => provider.id === "antigravity-3"));
+});

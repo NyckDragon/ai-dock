@@ -63,6 +63,8 @@ export type SettingsPanelProps = {
   update: (patch: Partial<Settings>) => void;
   providers: ProviderUsage[];
   rawProviders?: ProviderUsage[];
+  /** OpenBot is installed: its row shows even when none of its accounts runs now. */
+  openBotPresent?: boolean;
   activities: ProviderActivity[];
   finished?: ReadonlySet<string>;
   monitors: MonitorInfo[];
@@ -1256,6 +1258,7 @@ function ConnectionsTab({
   update,
   providers,
   rawProviders = providers,
+  openBotPresent = false,
   onChooseFolder,
   onProvidersChanged,
   withDialog
@@ -1263,8 +1266,11 @@ function ConnectionsTab({
   const byId = new Map(providers.map((provider) => [provider.id, provider]));
   const rawById = new Map(rawProviders.map((provider) => [provider.id, provider]));
   const validProviderIds = new Set(providers.map((p) => p.id));
-  const isRecognizedId = (id: string) => ["claude", "codex", "cursor", "grok", "antigravity", "deepseek"].includes(id) || validProviderIds.has(id);
-  const allIds = Array.from(new Set([...settings.providerOrder.filter(isRecognizedId), ...providers.map((p) => p.id)]));
+  const isRecognizedId = (id: string) =>
+    ["claude", "codex", "cursor", "grok", "antigravity", "deepseek"].includes(id) || validProviderIds.has(id) || (openBotPresent && id === OPENBOT_ID);
+  const knownIds = Array.from(new Set([...settings.providerOrder.filter(isRecognizedId), ...providers.map((p) => p.id)]));
+  // With no OpenBot account running, OpenBot still has its row, at its saved place or last.
+  const allIds = openBotPresent && !knownIds.some(isOpenBotSlot) ? [...knownIds, OPENBOT_ID] : knownIds;
   // OpenBot's account slots are one row: OpenBot, where its first slot is. Hiding or
   // moving that row hides or moves all of them.
   const openBotIds = allIds.filter(isOpenBotSlot);
@@ -1322,8 +1328,10 @@ function ConnectionsTab({
                   <span className="provider-list__copy">
                     <strong>OpenBot</strong>
                     <small>
-                      {(openBotIds.length === 1 ? t("1 conta") : t("{count} contas", { count: String(openBotIds.length) })) + " · "}
-                      <span className={connected ? "is-on" : ""}>{openBotMembers.length ? (connected ? t("Conectado") : t("Não conectado")) : t("Lendo…")}</span>
+                      {openBotMembers.length ? (openBotIds.length === 1 ? t("1 conta") : t("{count} contas", { count: String(openBotIds.length) })) + " · " : ""}
+                      <span className={connected ? "is-on" : ""}>
+                        {openBotMembers.length ? (connected ? t("Conectado") : t("Não conectado")) : openBotPresent ? t("Nenhuma conta do OpenBot rodando agora") : t("Lendo…")}
+                      </span>
                     </small>
                   </span>
                   <span className="provider-list__actions">

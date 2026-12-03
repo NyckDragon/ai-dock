@@ -649,6 +649,8 @@ export const EN: Record<string, string> = {
   "Mostrar as barras": "Show the bars",
   "Esconder as barras": "Hide the bars",
   "Semana": "Week",
+  "semana": "week",
+  "Nenhuma conta do OpenBot rodando agora": "No OpenBot account running now",
   "Mês": "Month",
   "Barras no cartão do OpenBot": "Bars on the OpenBot card",
   "Cada motor mostra uma barra por limite, a de 5h em cima e a da semana embaixo. Desligado, mostra só os números.": "Each engine shows one bar per limit, the 5h one above and the weekly one below. Off shows numbers only."

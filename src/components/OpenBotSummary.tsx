@@ -205,7 +205,15 @@ export function OpenBotSummary({
           {note || usedText ? <small className={wrong ? "is-wrong" : ""}>{[usedText, note].filter(Boolean).join(" · ")}</small> : null}
         </span>
         {pools.length ? (
-          pools.map((pool) => <Meter key={pool.id} label={poolName(pool.label)} value={pct(pool.remaining, member.id)} color={pool.color} />)
+          pools.map((pool) => (
+            <Meter
+              key={pool.id}
+              // The week holds it, not the 5h session: say so, or a refilled 5h reads as room.
+              label={poolName(pool.label) + (pool.limit === "week" ? " · " + t("semana") : "")}
+              value={pct(pool.remaining, member.id)}
+              color={pool.color}
+            />
+          ))
         ) : (
           <small className="openbot-account__empty">{t("sem dados de quota")}</small>
         )}

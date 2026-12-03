@@ -185,7 +185,7 @@ pub fn get_antigravity_instances() -> Vec<AntigravityInstanceInfo> {
     if let Some(home) = dirs::home_dir() {
         let root = home.join(".gemini").join("antigravity");
         if root.is_dir() {
-            let email = known_email("antigravity");
+            let email = known_email("antigravity").or_else(|| read_account_pin(&root));
             seen_slots.insert("antigravity".to_string());
             all_instances.push(AntigravityInstanceInfo {
                 slot_id: "antigravity".into(),
@@ -228,7 +228,8 @@ pub fn get_antigravity_instances() -> Vec<AntigravityInstanceInfo> {
                 };
                 let slot_id = format!("antigravity-{i}");
                 if seen_slots.insert(slot_id.clone()) {
-                    let email = known_email(&slot_id);
+                    // A closed account is still known by the email its launcher bound it to.
+                    let email = known_email(&slot_id).or_else(|| read_account_pin(&actual_root));
                     all_instances.push(AntigravityInstanceInfo {
                         slot_id,
                         email,
@@ -720,12 +721,25 @@ pub(crate) async fn usage() -> Vec<ProviderUsage> {
         let saved_slot = email
             .as_deref()
             .and_then(|em| slot_for_fingerprint(&saved_fingerprints(), &email_fingerprint(em)));
-        let slot_id = known
+        let mut slot_id = known
             .map(|ki| ki.slot_id.clone())
             .or(live_slot)
             .or(saved_slot)
             .or_else(|| remembered_openbot_slot(&openbot_root))
             .unwrap_or_else(|| openbot_slot_id(&openbot_root));
+        // Two accounts never share a slot: a slot an older run gave to this folder may
+        // now hold another account (a new OpenBot folder took its place in the order).
+        // The second one used to be dropped; it gets the next free OpenBot slot instead.
+        let taken_by_other = active_by_slot.get(&slot_id).is_some_and(|(_, other, _)| match (other, &email) {
+            (Some(other), Some(mine)) => !other.eq_ignore_ascii_case(mine),
+            _ => false,
+        });
+        if taken_by_other {
+            slot_id = (0..)
+                .map(openbot_slot_for_index)
+                .find(|slot| !active_by_slot.contains_key(slot) && !known_instances.iter().any(|ki| &ki.slot_id == slot))
+                .expect("an unbounded range always has a free slot");
+        }
         remember_openbot_slot(&openbot_root, &slot_id);
         if active_by_slot.contains_key(&slot_id) {
             continue;
@@ -1477,19 +1491,26 @@ async fn ls_call(scheme: &str, port: u16, csrf: &str, method: &str) -> Option<Va
 
 /// `remainingFraction` comes plain, nested under `remaining`, or as a protobuf
 /// oneof `{ "case": "remainingFraction", "value": 0.6 }`.
+///
+/// Protobuf JSON leaves a zero out, so a used-up quota comes with its reset time
+/// and no fraction at all. Skipping it made a spent account look full: a bucket
+/// with a reset time and no fraction is 0.
 fn remaining_fraction(bucket: &Value) -> Option<f64> {
     if let Some(value) = bucket.get("remainingFraction").and_then(Value::as_f64) {
         return Some(value);
     }
-    let remaining = bucket.get("remaining")?;
-    if let Some(value) = remaining.get("remainingFraction").and_then(Value::as_f64) {
-        return Some(value);
+    let remaining = bucket.get("remaining");
+    if let Some(remaining) = remaining {
+        if let Some(value) = remaining.get("remainingFraction").and_then(Value::as_f64) {
+            return Some(value);
+        }
+        let case = remaining.get("case").and_then(Value::as_str).unwrap_or_default();
+        if case.eq_ignore_ascii_case("remainingFraction") {
+            return Some(remaining.get("value").and_then(Value::as_f64).unwrap_or(0.0));
+        }
     }
-    let case = remaining.get("case").and_then(Value::as_str).unwrap_or_default();
-    if case.eq_ignore_ascii_case("remainingFraction") {
-        return remaining.get("value").and_then(Value::as_f64);
-    }
-    None
+    let has_reset = bucket.get("resetTime").is_some() || remaining.is_some_and(|remaining| remaining.get("resetTime").is_some());
+    has_reset.then_some(0.0)
 }
 
 struct Snapshot {
@@ -1884,7 +1905,14 @@ fn parse_legacy_model_quotas(document: &Value) -> Vec<UsageWindow> {
             .pointer("/quotaInfo/remainingFraction")
             .and_then(Value::as_f64)
             .or_else(|| config.pointer("/quota/remainingFraction").and_then(Value::as_f64))
-            .or_else(|| config.get("remainingFraction").and_then(Value::as_f64));
+            .or_else(|| config.get("remainingFraction").and_then(Value::as_f64))
+            // Protobuf JSON leaves a zero out: a quota with a reset time and no fraction is used up.
+            .or_else(|| {
+                ["/quotaInfo/resetTime", "/quota/resetTime", "/resetTime"]
+                    .iter()
+                    .any(|pointer| config.pointer(pointer).is_some())
+                    .then_some(0.0)
+            });
         let Some(remaining) = remaining else { continue };
         let reset_at = config
             .pointer("/quotaInfo/resetTime")
@@ -2289,6 +2317,54 @@ mod tests {
     }
 
     #[test]
+    fn used_up_bucket_without_fraction_reads_as_zero() {
+        // Protobuf JSON drops a zero: a spent quota comes with only its reset time.
+        let document = json!({
+            "groups": [
+                {
+                    "displayName": "Gemini",
+                    "buckets": [
+                        { "bucketId": "session", "displayName": "5-hour", "resetTime": "2026-12-03T15:00:00Z" },
+                        { "bucketId": "weekly", "displayName": "week", "remaining": { "resetTime": "2026-12-08T00:00:00Z" } }
+                    ]
+                },
+                {
+                    "displayName": "Claude + GPT",
+                    "buckets": [
+                        { "bucketId": "session", "displayName": "session", "remaining": { "case": "remainingFraction" }, "resetTime": "2026-12-03T15:00:00Z" },
+                        { "bucketId": "weekly", "displayName": "weekly", "remainingFraction": 0.6 },
+                        { "bucketId": "no-data-weekly", "displayName": "week" }
+                    ]
+                }
+            ]
+        });
+
+        let windows = parse_quota_summary(&document);
+
+        assert_percent(by_id(&windows, "gemini-session").remaining_percent, 0.0);
+        assert_percent(by_id(&windows, "gemini-weekly").remaining_percent, 0.0);
+        assert_percent(by_id(&windows, "claude-gpt-session").remaining_percent, 0.0);
+        // A bucket with nothing at all stays out and does not pull the week down.
+        assert_percent(by_id(&windows, "claude-gpt-weekly").remaining_percent, 60.0);
+    }
+
+    #[test]
+    fn legacy_used_up_model_without_fraction_reads_as_zero() {
+        let document = json!({
+            "clientModelConfigs": [
+                { "label": "Gemini 4 Carbon", "quotaInfo": { "resetTime": "2026-12-03T15:00:00Z" } },
+                { "label": "Gemini 4 Flash", "quotaInfo": { "remainingFraction": 1.0, "resetTime": "2026-12-03T15:00:00Z" } },
+                { "label": "Claude Sonnet 5.5", "quotaInfo": { "remainingFraction": 0.5 } }
+            ]
+        });
+
+        let windows = parse_legacy_model_quotas(&document);
+
+        assert_percent(by_id(&windows, "gemini-session").remaining_percent, 0.0);
+        assert_percent(by_id(&windows, "claude-gpt-session").remaining_percent, 50.0);
+    }
+
+    #[test]
     fn grouped_duplicate_window_keeps_the_most_conservative_remaining_value() {
         let document = json!({
             "groups": [{
@@ -2381,7 +2457,9 @@ mod tests {
             Some(0.5)
         );
         assert_eq!(remaining_fraction(&json!({ "remaining": { "case": "other", "value": 0.5 } })), None);
-        assert_eq!(remaining_fraction(&json!({ "resetTime": "2026-09-27T00:00:00Z" })), None);
+        // A reset time with no fraction is a used-up quota: protobuf JSON leaves the zero out.
+        assert_eq!(remaining_fraction(&json!({ "resetTime": "2026-09-27T00:00:00Z" })), Some(0.0));
+        assert_eq!(remaining_fraction(&json!({ "bucketId": "5h" })), None);
     }
 
     #[test]
