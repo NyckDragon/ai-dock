@@ -112,8 +112,9 @@ export const UsageCard = forwardRef<
         ) : null}
       </div>
 
-      {collapsed ? null : (
-      <>
+      {/* Always rendered so it can slide open and shut; inert keeps the hidden part out of reach. */}
+      <div className="usage-card__body" inert={collapsed}>
+      <div className="usage-card__body-inner">
       {shown && showTrend ? (
         <div className="usage-card__trend">
           <span>
@@ -151,8 +152,8 @@ export const UsageCard = forwardRef<
       ) : null}
 
       {summary ? null : <ActivityBlock activity={activity} now={now} />}
-      </>
-      )}
+      </div>
+      </div>
     </article>
   );
 });
