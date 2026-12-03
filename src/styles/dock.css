@@ -701,7 +701,7 @@ button.dock-pill__chevron:hover { background: var(--surface-2); }
 /* Hover peek */
 .peek-wrap {
   position: fixed;
-  width: 260px;
+  width: 320px;
   opacity: 0;
   transform: translateX(10px) scale(.975);
   transform-origin: center right;
@@ -726,7 +726,7 @@ button.dock-pill__chevron:hover { background: var(--surface-2); }
 
 .provider-peek {
   display: block;
-  width: 260px;
+  width: 320px;
   max-height: calc(100vh - 16px);
   overflow-y: auto;
   padding: 14px;
@@ -736,8 +736,10 @@ button.dock-pill__chevron:hover { background: var(--surface-2); }
   box-shadow: var(--shadow-pop);
   color: var(--text);
   cursor: pointer;
-  scrollbar-width: thin;
+  /* Scrolls with the wheel or a touchpad; no system scrollbar on the card. */
+  scrollbar-width: none;
 }
+.provider-peek::-webkit-scrollbar { display: none; }
 .provider-peek__head {
   display: flex;
   align-items: center;

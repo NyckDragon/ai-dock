@@ -70,6 +70,8 @@ function audit(): Finding[] {
     [...card.children].forEach((child) => {
       if (!visible(child)) return;
       const r = child.getBoundingClientRect();
+      // A card that scrolls (the hover card with groups open) hides part of its content: not a spacing problem.
+      if (card.scrollHeight > card.clientHeight + 1 && (r.bottom > rect.bottom || r.top < rect.top)) return;
       if (r.top - rect.top < 8 && hasFill(child)) findings.push({ rule: "1.2 colado no topo do cartão", detail: `${(r.top - rect.top).toFixed(1)} px`, el: child });
       if (rect.bottom - r.bottom < 8 && hasFill(child)) findings.push({ rule: "1.2 colado na base do cartão", detail: `${(rect.bottom - r.bottom).toFixed(1)} px`, el: child });
     });

@@ -35,7 +35,7 @@ fn boot_log(message: &str) {
 /// Hidden and expanded add nothing. The image size lives in `src/styles/dock.css`.
 const MASCOT_SIZE: f64 = 64.0;
 const PILL_WIDTH: f64 = 58.0;
-const PEEK_WIDTH: f64 = 338.0;
+const PEEK_WIDTH: f64 = 398.0;
 
 /// `(width toward center, height above the pill)`.
 fn mascot_span(mode: &str, mascot: bool, overlay_height: f64, overlay_width: f64) -> (f64, f64) {
@@ -910,9 +910,9 @@ mod tests {
 
         // Peek is already wider than the cat. Height still grows upward.
         let (width, height, anchor) = dock_span("peek", Some(560.0), Some(260.0), true, 0.0, 0.0, 2000.0);
-        assert_eq!((width, height, anchor), (338.0, 624.0, 260.0));
-        let (width, height, anchor) = dock_span("peek", Some(560.0), Some(260.0), true, 18.0, 400.0, 2000.0);
-        assert_eq!((width, height, anchor), (400.0, 642.0, 260.0));
+        assert_eq!((width, height, anchor), (398.0, 624.0, 260.0));
+        let (width, height, anchor) = dock_span("peek", Some(560.0), Some(260.0), true, 18.0, 460.0, 2000.0);
+        assert_eq!((width, height, anchor), (460.0, 642.0, 260.0));
     }
 
     fn placed(

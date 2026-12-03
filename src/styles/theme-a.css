@@ -1170,7 +1170,8 @@ button.dock-pill__today:hover { background: var(--card-surface-hover); }
 .openbot-summary__accounts { display: grid; }
 .openbot-account {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* One bar per line: Gemini above, Claude + GPT below. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px 12px;
   padding: 10px 0;
 }
@@ -1203,42 +1204,102 @@ button.dock-pill__today:hover { background: var(--card-surface-hover); }
 .openbot-summary__hint { margin: 0; font-size: 11px; line-height: 1.45; color: var(--text-3); }
 .openbot-summary__accounts + .openbot-summary__label { margin-top: 4px; }
 
-/* One row per engine. With several accounts the row opens: closed it shows the
-   average of the accounts, open each account with its own bar. */
+/* One row per engine, in two columns: icon and name on the left, its limits
+   stacked on the right (5h above, week below). Only Antigravity opens, to show
+   each account; closed it shows their average. */
 .openbot-engines { display: grid; margin-top: -2px; }
 .openbot-engine + .openbot-engine { border-top: 1px solid var(--hairline); }
 .openbot-engine__head {
-  display: flex;
+  display: grid;
+  grid-template-columns: 24px 86px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  min-height: 40px;
-  padding: 6px 0;
+  min-height: 44px;
+  padding: 8px 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
 }
-button.openbot-engine__head { cursor: pointer; border-radius: 8px; }
-button.openbot-engine__head:hover .openbot-engine__copy strong { color: var(--text); }
+button.openbot-engine__head { cursor: pointer; }
+button.openbot-engine__head .openbot-engine__copy strong > span { transition: color 160ms ease; }
+button.openbot-engine__head:hover .openbot-engine__copy strong > span { color: var(--accent-text); }
 button.openbot-engine__head:focus-visible { outline: 2px solid var(--accent-border); outline-offset: 2px; }
-.openbot-engine__arrow { flex: 0 0 14px; width: 14px; color: var(--text-3); transition: transform 160ms ease-out; }
-.openbot-engine.is-open .openbot-engine__arrow { transform: rotate(90deg); }
-.openbot-engine__head .provider-chip { --chip-size: 22px; border-radius: 999px; }
-.openbot-engine__copy { flex: 1 1 auto; display: grid; min-width: 0; }
-.openbot-engine__copy strong { font-size: var(--fs-xs); font-weight: 700; color: var(--text); }
-.openbot-engine__copy small,
-.openbot-engine__copy strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.openbot-engine__copy small { font-size: 11px; color: var(--text-3); }
-.openbot-engine__busy { flex: 0 0 auto; }
-.openbot-engine__figures { flex: 0 0 auto; display: grid; gap: 2px; justify-items: end; }
+.openbot-engine__icon { position: relative; display: grid; place-items: center; }
+.openbot-engine__icon .provider-chip { --chip-size: 24px; border-radius: 999px; }
+.openbot-engine__busy {
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 6px color-mix(in srgb, var(--good) 70%, transparent);
+}
+.openbot-engine__copy { display: grid; gap: 1px; min-width: 0; }
+.openbot-engine__copy strong { display: flex; align-items: center; gap: 2px; min-width: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--text); }
+.openbot-engine__copy strong > span,
+.openbot-engine__copy small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.openbot-engine__copy small { font-size: 10.5px; color: var(--text-3); }
+.openbot-engine__arrow { flex: 0 0 auto; color: var(--text-3); transition: transform 220ms var(--ease-out), color 160ms ease; }
+button.openbot-engine__head:hover .openbot-engine__arrow { color: var(--text); }
+.openbot-engine.is-open .openbot-engine__arrow { transform: rotate(180deg); }
+.openbot-engine__empty { font-size: 11px; color: var(--text-3); }
+
+.openbot-engine__bars { display: grid; gap: 5px; min-width: 0; }
+.openbot-engine__bar { display: grid; grid-template-columns: 61px minmax(0, 1fr) 32px; align-items: center; gap: 6px; }
+.openbot-engine__bar > small { font-size: 10px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.openbot-engine__bar > b { text-align: right; font-size: var(--fs-xs); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.openbot-engine__bar .accounts__track > i {
+  transform-origin: left center;
+  animation: openbot-bar-fill 620ms var(--ease-out) both;
+  transition: width 400ms var(--ease-out);
+}
+.openbot-engine__figures { display: grid; gap: 3px; justify-items: end; }
 .openbot-engine__figure { display: flex; align-items: baseline; gap: 5px; line-height: 1.2; white-space: nowrap; }
 .openbot-engine__figure small { font-size: 10.5px; color: var(--text-3); }
-.openbot-engine__figures--row { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-items: start; margin-top: 2px; }
 .openbot-engine__figure b { font-size: var(--fs-xs); font-weight: 700; font-variant-numeric: tabular-nums; }
-.openbot-engine__accounts { padding: 0 0 6px 22px; }
-@media (prefers-reduced-motion: reduce) { .openbot-engine__arrow { transition: none; } }
+
+/* Opening slides the group down; closing slides it back up. The rows come in one
+   after another and each bar fills from the left. */
+.openbot-engine__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms var(--ease-out);
+}
+.openbot-engine.is-open > .openbot-engine__panel { grid-template-rows: 1fr; }
+.openbot-engine__panel-inner { min-height: 0; overflow: hidden; padding-left: 34px; }
+.openbot-engine.is-open .openbot-engine__panel-inner { padding-bottom: 6px; }
+.openbot-engine__item {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 160ms ease, transform 220ms var(--ease-out);
+}
+.openbot-engine.is-open .openbot-engine__item {
+  opacity: 1;
+  transform: none;
+  transition-duration: 240ms, 300ms;
+  transition-delay: calc(60ms + var(--i, 0) * 40ms);
+}
+.openbot-engine__item + .openbot-engine__item { border-top: 1px solid var(--hairline); }
+.openbot-engine.is-open .openbot-engine__item .accounts__track > i {
+  transform-origin: left center;
+  animation: openbot-bar-fill 620ms var(--ease-out) both;
+  animation-delay: calc(120ms + var(--i, 0) * 40ms);
+}
+.openbot-engine__item .accounts__track > i { transition: width 400ms var(--ease-out); }
+@keyframes openbot-bar-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .openbot-engine__arrow,
+  .openbot-engine__panel,
+  .openbot-engine__item,
+  button.openbot-engine__head .openbot-engine__copy strong > span { transition: none; }
+  .openbot-engine.is-open .accounts__track > i,
+  .openbot-engine__bar .accounts__track > i { animation: none; }
+}
 
 /* ---------- Motion: the panel slides out of the screen edge, screens fade in ----------
    Short and with a purpose (Padrão de Interface 7.2): it shows where the panel came
