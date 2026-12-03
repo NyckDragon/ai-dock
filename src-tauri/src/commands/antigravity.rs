@@ -200,6 +200,9 @@ pub fn get_antigravity_instances() -> Vec<AntigravityInstanceInfo> {
         let mut candidates = Vec::new();
         #[cfg(target_os = "windows")]
         {
+            // All accounts in one folder: `D:\Antigravity\Conta2`, `D:\Antigravity\Conta3`...
+            candidates.push(PathBuf::from(format!(r"D:\Antigravity\Conta{i}")));
+            candidates.push(PathBuf::from(format!(r"C:\Antigravity\Conta{i}")));
             candidates.push(PathBuf::from(format!(r"D:\Antigravity-Conta{i}\.gemini\antigravity")));
             candidates.push(PathBuf::from(format!(r"C:\Antigravity-Conta{i}\.gemini\antigravity")));
             candidates.push(PathBuf::from(format!(r"D:\Antigravity-Account{i}\.gemini\antigravity")));
@@ -208,6 +211,7 @@ pub fn get_antigravity_instances() -> Vec<AntigravityInstanceInfo> {
             candidates.push(PathBuf::from(format!(r"C:\Antigravity-Conta{i}")));
         }
         if let Some(ref home) = dirs::home_dir() {
+            candidates.push(home.join("Antigravity").join(format!("Conta{i}")));
             candidates.push(home.join(format!("Antigravity-Conta{i}")).join(".gemini").join("antigravity"));
             candidates.push(home.join(format!("Antigravity-Account{i}")).join(".gemini").join("antigravity"));
             candidates.push(home.join(format!(".antigravity-conta{i}")).join(".gemini").join("antigravity"));
