@@ -19,7 +19,7 @@ const HIDE_DELAY_MS = 700;
 const HIDE_AFTER_START_MS = 2500;
 const LEAVE_GUARD_MS = 200;
 const PILL_WIDTH = 58;
-const PEEK_WIDTH = 338;
+const PEEK_WIDTH = 398;
 const MASCOT_SIZE = 64;
 
 /** Logical window width, matching `dock_span` in dock.rs. */

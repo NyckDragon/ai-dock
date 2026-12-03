@@ -162,6 +162,8 @@ export type Settings = {
   historyRange: HistoryRange;
   /** Today's estimated spend under the brand of the collapsed dock. */
   pillTodayCost: boolean;
+  /** Bars (5h above, week below) on each engine row of the OpenBot card; off shows numbers only. */
+  openBotBars: boolean;
   /** Columns of the usage list in the open panel. */
   usageColumns: 1 | 2;
   /** Usage cards the user folded down to their headline. */

@@ -80,3 +80,38 @@ test("an agent nearly out in its model gets pointed to the account with the most
   // Unknown model: the tightest pool counts.
   assert.equal(switchSuggestion(accounts, [working("antigravity")])?.to.id, "antigravity-3");
 });
+
+test("a pool shows the week when the week has less room than the refilled 5h session", () => {
+  // Conta 2 as Antigravity reported it: 5h full again, the week mostly spent.
+  const account = {
+    id: "antigravity-2",
+    name: "Antigravity · Nyck",
+    connected: true,
+    windows: [
+      { id: "gemini-session", label: "Gemini · 5h", remainingPercent: 100 },
+      { id: "gemini-weekly", label: "Gemini · Semanal", remainingPercent: 23.8 },
+      { id: "claude-gpt-session", label: "Claude + GPT · 5h", remainingPercent: 100 },
+      { id: "claude-gpt-weekly", label: "Claude + GPT · Semanal", remainingPercent: 50 }
+    ]
+  };
+  assert.deepEqual(
+    sessionPools(account).map((pool) => [pool.label, pool.remaining, pool.limit]),
+    [
+      ["Gemini", 24, "week"],
+      ["Claude", 50, "week"]
+    ]
+  );
+});
+
+test("a spent week counts as no room even with the 5h session full", () => {
+  const account = {
+    id: "antigravity-3",
+    name: "Antigravity · Jessy",
+    connected: true,
+    windows: [
+      { id: "gemini-session", label: "Gemini · 5h", remainingPercent: 100 },
+      { id: "gemini-weekly", label: "Gemini · Semanal", remainingPercent: 0 }
+    ]
+  };
+  assert.deepEqual(sessionPools(account)[0], { id: "gemini-weekly", label: "Gemini", remaining: 0, color: "#38bdf8", limit: "week" });
+});

@@ -64,7 +64,8 @@ export function AccountsOverview({
                 pools.map((pool) => (
                   <span key={pool.id} className="accounts__pool">
                     <small>
-                      {pool.label} <b>{pool.remaining}%</b>
+                      {pool.label}
+                      {pool.limit === "week" ? " · " + t("semana") : ""} <b>{pool.remaining}%</b>
                     </small>
                     <i className="accounts__track">
                       <i style={{ width: pool.remaining + "%", background: pool.color }} />

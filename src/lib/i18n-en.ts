@@ -642,5 +642,16 @@ export const EN: Record<string, string> = {
   "todos parados": "all idle",
   "Conta parada {number}": "Stopped account {number}",
   "sem leitura agora": "no reading now",
-  "Motores": "Engines"
+  "Motores": "Engines",
+  "Motores e contas": "Engines and accounts",
+  "Mostrar só a média": "Show the average only",
+  "Mostrar cada conta": "Show each account",
+  "Mostrar as barras": "Show the bars",
+  "Esconder as barras": "Hide the bars",
+  "Semana": "Week",
+  "semana": "week",
+  "Nenhuma conta do OpenBot rodando agora": "No OpenBot account running now",
+  "Mês": "Month",
+  "Barras no cartão do OpenBot": "Bars on the OpenBot card",
+  "Cada motor mostra uma barra por limite, a de 5h em cima e a da semana embaixo. Desligado, mostra só os números.": "Each engine shows one bar per limit, the 5h one above and the weekly one below. Off shows numbers only."
 };

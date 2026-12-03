@@ -15,3 +15,5 @@ The product marks listed below come from the npm package `@lobehub/icons-static-
 MIT License — Copyright (c) LobeHub.
 
 These marks are trademarks of their respective owners and are used only to identify the product whose usage is displayed by AI Dock.
+
+`openbot.png` is the two eyes of the OpenBot app's own icon (`resources/icons/icon-production.png` in its Windows install), cut out as a one-color mask so the dock can tint it like the other marks. The OpenBot name and mark belong to their owners and are used only to identify the app whose usage is displayed.

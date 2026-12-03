@@ -1,3 +1,5 @@
+import { wrongAccount } from "./accounts.ts";
+import { sessionPools } from "./accountsOverview.ts";
 import type { ActivitySession, ProviderActivity, ProviderUsage, UsageWindow } from "../types";
 
 /** The one dock entry that stands for everything inside OpenBot. */
@@ -78,8 +80,27 @@ function bestWindows(accounts: ProviderUsage[]): UsageWindow[] {
  */
 export function mergeOpenBot(providers: ProviderUsage[], overview: OpenBotOverview | null): ProviderUsage[] {
   const own = providers.filter((provider) => isOpenBotSlot(provider.id));
-  if (!own.length) return providers;
   const shared = providers.filter((provider) => !isOpenBotSlot(provider.id) && overview?.slots.includes(provider.id));
+  if (!own.length) {
+    // Every account OpenBot uses is also an Antigravity window, or none runs now
+    // (OpenBot stops idle servers): it still gets its one entry, at the end.
+    const installed = Boolean(overview?.accounts?.length || overview?.bots?.length);
+    if (!installed) return providers;
+    const live = shared.some((account) => account.connected);
+    const entry: ProviderUsage = {
+      id: OPENBOT_ID,
+      name: "OpenBot",
+      connected: live,
+      plan: shared[0]?.plan ?? null,
+      email: null,
+      stale: shared.length > 0 && shared.every((account) => account.stale) ? true : undefined,
+      updatedAt: Math.max(0, ...shared.map((account) => account.updatedAt ?? 0)) || null,
+      error: live ? null : "Nenhuma conta do OpenBot rodando agora",
+      windows: bestWindows(shared),
+      members: shared
+    };
+    return [...providers, entry];
+  }
   const first = own[0];
   const merged: ProviderUsage = {
     ...first,
@@ -141,4 +162,28 @@ export function runtimeInfo(runtime: string) {
     name: RUNTIME_NAMES[runtime] ?? runtime.charAt(0).toUpperCase() + runtime.slice(1),
     providerId: RUNTIME_PROVIDER[runtime] ?? null
   };
+}
+
+/** One model pool across several accounts: the average room left, and how many accounts went into it. */
+export type PoolAverage = { label: string; color: string; remaining: number; accounts: number };
+
+/**
+ * The room left in each Antigravity pool (Gemini, Claude + GPT), averaged over
+ * the accounts. Accounts that are closed, show an old reading or are signed in
+ * with the wrong email stay out, unless no account has a fresh reading.
+ */
+export function averagePools(accounts: ProviderUsage[]): PoolAverage[] {
+  const withPools = accounts.map((account) => ({ account, pools: sessionPools(account) })).filter((item) => item.pools.length);
+  const live = withPools.filter(({ account }) => account.connected && !account.stale && !wrongAccount(account));
+  const pool = live.length ? live : withPools;
+  const sums = new Map<string, PoolAverage>();
+  for (const { pools } of pool) {
+    for (const item of pools) {
+      const current = sums.get(item.label) ?? { label: item.label, color: item.color, remaining: 0, accounts: 0 };
+      current.remaining += item.remaining;
+      current.accounts += 1;
+      sums.set(item.label, current);
+    }
+  }
+  return [...sums.values()].map((item) => ({ ...item, remaining: Math.round(item.remaining / item.accounts) }));
 }

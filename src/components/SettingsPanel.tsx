@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 import { createPortal } from "react-dom";
 import { ALERT_LEVELS, alertTone, CUSTOM_ALERT_DEFAULT, CUSTOM_ALERT_MAX, CUSTOM_ALERT_MIN, type AlertSound } from "../lib/alerts";
 import { intlLocale, t, tr } from "../lib/i18n";
+import { isOpenBotSlot, OPENBOT_ID } from "../lib/openbot";
 import { currentPlatform } from "../lib/platform";
 import { compactSlots } from "../lib/quota";
 import { ROBOT_READY } from "../lib/robot-art";
@@ -62,6 +63,8 @@ export type SettingsPanelProps = {
   update: (patch: Partial<Settings>) => void;
   providers: ProviderUsage[];
   rawProviders?: ProviderUsage[];
+  /** OpenBot is installed: its row shows even when none of its accounts runs now. */
+  openBotPresent?: boolean;
   activities: ProviderActivity[];
   finished?: ReadonlySet<string>;
   monitors: MonitorInfo[];
@@ -752,6 +755,12 @@ function AppearanceTab({ settings, update, providers, activities, finished, toda
           onChange={(pillTodayCost) => update({ pillTodayCost })}
         />
         <Switch
+          label={t("Barras no cartão do OpenBot")}
+          description={t("Cada motor mostra uma barra por limite, a de 5h em cima e a da semana embaixo. Desligado, mostra só os números.")}
+          checked={settings.openBotBars}
+          onChange={(openBotBars) => update({ openBotBars })}
+        />
+        <Switch
           label={t("Vidro · beta")}
           description={t("Fundo translúcido na pill, no cartão do hover e no painel aberto.")}
           checked={settings.glassEnabled}
@@ -1249,6 +1258,7 @@ function ConnectionsTab({
   update,
   providers,
   rawProviders = providers,
+  openBotPresent = false,
   onChooseFolder,
   onProvidersChanged,
   withDialog
@@ -1256,26 +1266,36 @@ function ConnectionsTab({
   const byId = new Map(providers.map((provider) => [provider.id, provider]));
   const rawById = new Map(rawProviders.map((provider) => [provider.id, provider]));
   const validProviderIds = new Set(providers.map((p) => p.id));
-  const isRecognizedId = (id: string) => ["claude", "codex", "cursor", "grok", "antigravity", "deepseek"].includes(id) || validProviderIds.has(id);
-  const allIds = Array.from(new Set([...settings.providerOrder.filter(isRecognizedId), ...providers.map((p) => p.id)]));
+  const isRecognizedId = (id: string) =>
+    ["claude", "codex", "cursor", "grok", "antigravity", "deepseek"].includes(id) || validProviderIds.has(id) || (openBotPresent && id === OPENBOT_ID);
+  const knownIds = Array.from(new Set([...settings.providerOrder.filter(isRecognizedId), ...providers.map((p) => p.id)]));
+  // With no OpenBot account running, OpenBot still has its row, at its saved place or last.
+  const allIds = openBotPresent && !knownIds.some(isOpenBotSlot) ? [...knownIds, OPENBOT_ID] : knownIds;
+  // OpenBot's account slots are one row: OpenBot, where its first slot is. Hiding or
+  // moving that row hides or moves all of them.
+  const openBotIds = allIds.filter(isOpenBotSlot);
+  const listIds = allIds.filter((id, index) => !isOpenBotSlot(id) || index === allIds.indexOf(openBotIds[0])).map((id) => (isOpenBotSlot(id) ? OPENBOT_ID : id));
+  const idsOf = (id: string) => (id === OPENBOT_ID && openBotIds.length ? openBotIds : [id]);
+  const openBotMembers = providers.filter((provider) => isOpenBotSlot(provider.id));
   const [editingId, setEditingId] = useState<string | null>(null);
   const [aliasInput, setAliasInput] = useState("");
 
   function move(id: string, direction: -1 | 1) {
-    const order = [...allIds];
+    const order = [...listIds];
     const index = order.indexOf(id);
     const target = index + direction;
     if (index < 0 || target < 0 || target >= order.length) return;
     [order[index], order[target]] = [order[target], order[index]];
-    update({ providerOrder: order });
+    update({ providerOrder: order.flatMap(idsOf) });
   }
 
   function toggle(id: string) {
-    const hidden = settings.hiddenProviders.includes(id);
+    const ids = idsOf(id);
+    const hidden = ids.every((item) => settings.hiddenProviders.includes(item));
     update({
       hiddenProviders: hidden
-        ? settings.hiddenProviders.filter((item) => item !== id)
-        : [...settings.hiddenProviders, id]
+        ? settings.hiddenProviders.filter((item) => !ids.includes(item))
+        : [...new Set([...settings.hiddenProviders, ...ids])]
     });
   }
 
@@ -1298,7 +1318,56 @@ function ConnectionsTab({
       <Group title={t("Providers")}>
         <p className="hint">{t("Ordem e visibilidade no dock e no painel.")}</p>
         <ul className="provider-list">
-          {allIds.map((id, index) => {
+          {listIds.map((id, index) => {
+            if (id === OPENBOT_ID && openBotIds.length) {
+              const hidden = openBotIds.every((item) => settings.hiddenProviders.includes(item));
+              const connected = openBotMembers.some((member) => member.connected);
+              return (
+                <li key={id} className={"provider-list__item" + (hidden ? " is-hidden" : "")}>
+                  <ProviderChip providerId={OPENBOT_ID} size={16} />
+                  <span className="provider-list__copy">
+                    <strong>OpenBot</strong>
+                    <small>
+                      {openBotMembers.length ? (openBotIds.length === 1 ? t("1 conta") : t("{count} contas", { count: String(openBotIds.length) })) + " · " : ""}
+                      <span className={connected ? "is-on" : ""}>
+                        {openBotMembers.length ? (connected ? t("Conectado") : t("Não conectado")) : openBotPresent ? t("Nenhuma conta do OpenBot rodando agora") : t("Lendo…")}
+                      </span>
+                    </small>
+                  </span>
+                  <span className="provider-list__actions">
+                    <span className="icon-button icon-button--small provider-list__spacer" aria-hidden="true" />
+                    <button
+                      type="button"
+                      className="icon-button icon-button--small"
+                      onClick={() => move(id, -1)}
+                      disabled={index === 0}
+                      aria-label={t("Mover {name} para cima", { name: "OpenBot" })}
+                    >
+                      <ArrowUp size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button icon-button--small"
+                      onClick={() => move(id, 1)}
+                      disabled={index === listIds.length - 1}
+                      aria-label={t("Mover {name} para baixo", { name: "OpenBot" })}
+                    >
+                      <ArrowDown size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button icon-button--small"
+                      onClick={() => toggle(id)}
+                      aria-pressed={!hidden}
+                      aria-label={hidden ? t("Mostrar {name}", { name: "OpenBot" }) : t("Ocultar {name}", { name: "OpenBot" })}
+                      title={hidden ? t("Mostrar") : t("Ocultar")}
+                    >
+                      {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
+                    </button>
+                  </span>
+                </li>
+              );
+            }
             const provider = byId.get(id);
             const raw = rawById.get(id);
             const hidden = settings.hiddenProviders.includes(id);
@@ -1387,7 +1456,7 @@ function ConnectionsTab({
                     type="button"
                     className="icon-button icon-button--small"
                     onClick={() => move(id, 1)}
-                    disabled={index === allIds.length - 1}
+                    disabled={index === listIds.length - 1}
                     aria-label={t("Mover {name} para baixo", { name })}
                   >
                     <ArrowDown size={13} />

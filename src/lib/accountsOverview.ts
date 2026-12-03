@@ -1,7 +1,8 @@
 import { wrongAccount } from "./accounts.ts";
 import type { ProviderActivity, ProviderUsage } from "../types";
 
-export type SessionPool = { id: string; label: string; remaining: number; color: string };
+/** One model pool of an account: what can still be used, and which limit holds it there. */
+export type SessionPool = { id: string; label: string; remaining: number; color: string; limit: "5h" | "week" };
 
 const POOLS = [
   { prefix: "gemini", label: "Gemini", color: "#38bdf8" },
@@ -9,18 +10,25 @@ const POOLS = [
   { prefix: "third-party", label: "Claude", color: "#c084fc" }
 ];
 
-/** The 5h session of each model pool an Antigravity account reports. */
+/**
+ * What each model pool of an Antigravity account can still use: the lower of its
+ * 5h session and its week. The 5h window refills every few hours while the week
+ * stays spent, so the 5h number alone made a spent account look full.
+ */
 export function sessionPools(account: ProviderUsage): SessionPool[] {
   const pools: SessionPool[] = [];
   for (const pool of POOLS) {
     if (pools.some((item) => item.label === pool.label)) continue;
-    const window = account.windows.find((w) => w.id.startsWith(pool.prefix) && /session|5h/i.test(w.id));
-    if (window) {
+    const session = account.windows.find((w) => w.id.startsWith(pool.prefix) && /session|5h/i.test(w.id));
+    const week = account.windows.find((w) => w.id.startsWith(pool.prefix) && /week/i.test(w.id));
+    const holding = session && week ? (week.remainingPercent < session.remainingPercent ? week : session) : session ?? week;
+    if (holding) {
       pools.push({
-        id: window.id,
+        id: holding.id,
         label: pool.label,
-        remaining: Math.round(Math.max(0, Math.min(100, window.remainingPercent))),
-        color: pool.color
+        remaining: Math.round(Math.max(0, Math.min(100, holding.remainingPercent))),
+        color: pool.color,
+        limit: holding === week ? "week" : "5h"
       });
     }
   }

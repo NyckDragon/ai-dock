@@ -7,6 +7,18 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **OpenBot com o próprio ícone:** o dock, as abas e as Configurações mostram os olhos do ícone do OpenBot, não mais o "A" do Antigravity.
+- **Motores e contas do OpenBot num lugar só:** o card do OpenBot lista cada motor (Antigravity, Claude, Codex, Grok, OpenCode e as outras IAs que o dock lê) com o que resta. O Antigravity abre com uma setinha: fechado, mostra a média das contas em Gemini e Claude + GPT; aberto, cada conta com a sua barra. O app lembra o que ficou aberto. A mesma conta lida pela janela do Antigravity e pelo OpenBot (mesmo email) aparece uma vez só.
+- **Todos os limites de cada motor:** Claude, Codex, Grok e os outros mostram a janela de 5h e a da semana (ou do mês), não só uma. A setinha abre as barras de cada limite.
+- **Abrir e fechar animados:** o grupo desliza, as linhas entram uma depois da outra e as barras enchem da esquerda. Tudo desliga com "menos movimento".
+- **Card flutuante mais largo e sem barra de rolagem:** passou de 260 para 320 px e rola com a roda do mouse, sem a barra do sistema.
+- **Conta do Antigravity mostra o que dá para usar de verdade:** cada modelo mostra o menor entre a cota de 5h e a da semana, com "· semana" quando é a semana que está segurando. Antes só a de 5h aparecia, e como ela enche de novo em poucas horas, uma conta com a semana gasta parecia livre. Uma cota que chega com horário de reset e sem fração agora conta como esgotada.
+- **Nenhuma conta do OpenBot some:** uma conta nova do OpenBot que caía no mesmo lugar de outra era descartada; agora ganha o próximo lugar livre. As contas fechadas do Antigravity são reconhecidas pelo `.conta_vinculada`, e o OpenBot continua no dock e em Conexões mesmo quando nenhuma conta dele está rodando.
+- **Contas do Antigravity numa pasta só:** o dock também acha as contas em `D:\Antigravity\Conta2`, `D:\Antigravity\Conta3`... além dos caminhos antigos (`D:\Antigravity-Conta2`).
+- **Uma linha do OpenBot nas Configurações:** as contas do OpenBot viram uma linha só em Conexões; mover ou ocultar vale para todas.
+
 ## [0.8.0-beta.4] - 2026-11-26
 
 Quarta versão de teste da 0.8.0, com Windows, macOS (Apple Silicon) e Linux (AppImage) no mesmo pré-release. Visual novo no app inteiro ("vidro na borda"), resumo do OpenBot por bots, troca de conta sugerida e um gato com mais vida.
